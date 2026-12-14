@@ -1,0 +1,27 @@
+[Unit]
+Description=Magic Mirror dashboard (phase 1)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@APP_DIR@
+Environment=MIRROR_DATA_DIR=@DATA_DIR@
+Environment=MIRROR_PORT=@PORT@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@APP_DIR@/.venv/bin/python -m mirror --data-dir @DATA_DIR@ serve --host 0.0.0.0 --port @PORT@
+Restart=always
+RestartSec=3
+# Modest hardening. The service only needs its data directory and outbound HTTPS.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=@DATA_DIR@
+# wlr-randr is invoked by the API when rotation changes; it needs the kiosk user's Wayland socket.
+# The kiosk runs as the same user, so the runtime dir is shared.
+
+[Install]
+WantedBy=multi-user.target

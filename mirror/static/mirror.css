@@ -1,0 +1,149 @@
+/* Magic Mirror dashboard.
+   Everything scales from the viewport: the base font is a fraction of the
+   smaller viewport side, and every size is in em, so the same layout fits a
+   7-inch panel and a 55-inch TV. Landscape and portrait are two grid layouts
+   chosen by the body class. */
+
+:root {
+  --fg: #f2f2f2;
+  --muted: #a8a8a8;
+  --accent: #ffffff;
+  --stale: #e0b040;
+  --up: #7fd18b;
+  --down: #e57b7b;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--fg);
+  font-family: "DejaVu Sans", "Nimbus Sans", "Liberation Sans", system-ui, sans-serif;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.mirror {
+  /* vmin keeps type readable in both orientations; clamp stops extremes on tiny or huge panels. */
+  font-size: clamp(11px, 2.3vmin, 48px);
+  cursor: none;
+}
+
+.grid {
+  display: grid;
+  width: 100vw;
+  height: 100vh;
+  padding: 1.2em 1.6em;
+  gap: 1em 1.6em;
+}
+
+/* Landscape: clock and weather across the top, news below, quotes along the bottom. */
+body.landscape .grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "clock weather"
+    "news  news"
+    "stocks stocks";
+}
+
+/* Portrait: one vertical stack. */
+body.portrait .grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "clock"
+    "weather"
+    "news"
+    "stocks";
+  padding: 1.4em 1.2em;
+}
+
+.clock-block { grid-area: clock; min-width: 0; }
+.weather-block { grid-area: weather; min-width: 0; }
+.news-block { grid-area: news; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.stocks-block { grid-area: stocks; min-width: 0; }
+
+.time {
+  font-size: 4.6em;
+  line-height: 1;
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.time .ampm { font-size: 0.4em; margin-left: 0.3em; color: var(--muted); }
+.date { font-size: 1.3em; margin-top: 0.3em; }
+.place { font-size: 1em; color: var(--muted); margin-top: 0.2em; overflow-wrap: anywhere; }
+
+body.landscape .weather-block { text-align: right; }
+body.landscape .current { justify-content: flex-end; }
+body.landscape .forecast { justify-content: flex-end; }
+
+.current { display: flex; align-items: center; gap: 0.8em; }
+.temp { font-size: 3.6em; line-height: 1; font-weight: 200; white-space: nowrap; }
+.current-detail { text-align: left; min-width: 0; }
+.summary { font-size: 1.25em; }
+.muted { color: var(--muted); font-size: 0.95em; }
+
+.forecast {
+  list-style: none;
+  margin: 0.8em 0 0;
+  padding: 0;
+  display: flex;
+  gap: 1.1em;
+  flex-wrap: nowrap;
+}
+.forecast li { text-align: center; min-width: 0; }
+.forecast .day { font-size: 0.95em; color: var(--muted); }
+.forecast .fc-summary { font-size: 0.8em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7em; }
+.forecast .hl { font-size: 1.05em; white-space: nowrap; }
+.forecast .hl .lo { color: var(--muted); }
+
+body.portrait .forecast { justify-content: space-between; gap: 0.4em; }
+body.portrait .forecast .fc-summary { max-width: 5.2em; }
+
+.attribution { font-size: 0.7em; margin-top: 0.4em; }
+.attribution a { color: var(--muted); text-decoration: none; }
+
+.status { font-size: 0.75em; color: var(--stale); min-height: 1em; }
+.status:empty { display: none; }
+
+/* Tickers. The window clips; the inner strip is moved by script. */
+.ticker-window { position: relative; overflow: hidden; }
+.news-window { flex: 1 1 auto; min-height: 0; }
+.stocks-window { height: 1.8em; }
+
+.ticker.vertical { list-style: none; margin: 0; padding: 0; position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.ticker.vertical li {
+  font-size: 1.15em;
+  line-height: 1.35;
+  padding: 0.25em 0;
+  border-bottom: 1px solid #1c1c1c;
+  overflow-wrap: anywhere;
+}
+.ticker.vertical li .src { color: var(--muted); font-size: 0.75em; margin-right: 0.6em; }
+
+.ticker.horizontal { position: absolute; top: 0; left: 0; white-space: nowrap; will-change: transform; line-height: 1.8em; }
+.ticker.horizontal .quote { display: inline-block; margin-right: 2.2em; font-size: 1.1em; }
+.ticker.horizontal .sym { font-weight: 500; margin-right: 0.4em; }
+.ticker.horizontal .chg.up { color: var(--up); }
+.ticker.horizontal .chg.down { color: var(--down); }
+.ticker.horizontal .chg.flat { color: var(--muted); }
+
+.empty { color: var(--muted); font-size: 0.95em; padding: 0.4em 0; }
+
+.setup-link {
+  position: fixed;
+  right: 0.4em;
+  bottom: 0.2em;
+  color: #333;
+  text-decoration: none;
+  font-size: 1em;
+  opacity: 0.35;
+}
+.setup-link:hover, .setup-link:focus { opacity: 1; color: var(--fg); }

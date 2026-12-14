@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Atom</title>
+  <link href="https://feeds.example/atom.xml"/>
+  <updated>2026-12-13T18:00:00Z</updated>
+  <entry>
+    <title>Atom headline one</title>
+    <link href="https://feeds.example/a1"/>
+    <id>urn:example:a1</id>
+    <updated>2026-12-13T17:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Atom headline two</title>
+    <link href="https://feeds.example/a2"/>
+    <id>urn:example:a2</id>
+    <updated>2026-12-13T16:00:00Z</updated>
+  </entry>
+</feed>

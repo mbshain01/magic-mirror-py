@@ -1,0 +1,2 @@
+# labwc autostart for the Magic Mirror kiosk. Runs inside the compositor session.
+/opt/magic-mirror/kiosk/kiosk-session.sh &

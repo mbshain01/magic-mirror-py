@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!-- Minimal labwc config for the kiosk: no decorations, no keybindings that would leave the dashboard. -->
+<labwc_config>
+  <core>
+    <decoration>none</decoration>
+    <gap>0</gap>
+  </core>
+  <theme>
+    <name></name>
+    <cornerRadius>0</cornerRadius>
+  </theme>
+  <keyboard>
+    <!-- Ctrl+Alt+Backspace ends the compositor, which kiosk.sh restarts. For maintenance only. -->
+    <keybind key="C-A-BackSpace"><action name="Exit" /></keybind>
+  </keyboard>
+  <mouse><default /></mouse>
+</labwc_config>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Mirror setup</title>
+  <link rel="stylesheet" href="/static/setup.css">
+</head>
+<body class="setup {{ settings.orientation }}">
+  <main class="card">
+    <h1>{% if settings.configured %}Mirror settings{% else %}Set up your mirror{% endif %}</h1>
+    <p class="lead">
+      Settings stay on this mirror. Nothing is sent to a project server.
+      {% if hints.timezone %}This mirror's clock is set to {{ hints.timezone }}.{% endif %}
+    </p>
+
+    <form id="setup-form" novalidate>
+      <fieldset>
+        <legend>1. Weather location</legend>
+        <label for="place-query">City or postal code</label>
+        <div class="row">
+          <input id="place-query" name="place-query" type="search" autocomplete="off"
+                 placeholder="e.g. Portland or 97201" value="">
+          <button type="button" id="search-btn">Search</button>
+        </div>
+        <p id="search-status" class="status" role="status"></p>
+        <ul id="place-results" class="results" aria-label="Matching places"></ul>
+        <p id="chosen-place" class="chosen">
+          {% if settings.location %}Current: <strong>{{ settings.location.label }}</strong>
+          ({{ '%.3f'|format(settings.location.latitude) }}, {{ '%.3f'|format(settings.location.longitude) }}, {{ settings.location.timezone }})
+          {% else %}No place chosen yet.{% endif %}
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Units and clock</legend>
+        <p class="hint">Defaults follow the chosen place. Change them here any time.</p>
+        <div class="row wrap">
+          <label class="choice"><input type="radio" name="temperature_unit" value="fahrenheit"
+            {% if settings.temperature_unit == 'fahrenheit' %}checked{% endif %}> Fahrenheit</label>
+          <label class="choice"><input type="radio" name="temperature_unit" value="celsius"
+            {% if settings.temperature_unit == 'celsius' %}checked{% endif %}> Celsius</label>
+        </div>
+        <div class="row wrap">
+          <label class="choice"><input type="radio" name="clock_format" value="12h"
+            {% if settings.clock_format == '12h' %}checked{% endif %}> 12-hour clock</label>
+          <label class="choice"><input type="radio" name="clock_format" value="24h"
+            {% if settings.clock_format == '24h' %}checked{% endif %}> 24-hour clock</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Display</legend>
+        <div class="row wrap">
+          <label class="choice"><input type="radio" name="orientation" value="landscape"
+            {% if settings.orientation == 'landscape' %}checked{% endif %}> Landscape</label>
+          <label class="choice"><input type="radio" name="orientation" value="portrait"
+            {% if settings.orientation == 'portrait' %}checked{% endif %}> Portrait</label>
+        </div>
+        <label for="rotation">Display rotation (only if the panel itself is mounted turned)</label>
+        <select id="rotation" name="rotation">
+          {% for r in [0, 90, 180, 270] %}
+          <option value="{{ r }}" {% if settings.rotation == r %}selected{% endif %}>{{ r }}&deg;</option>
+          {% endfor %}
+        </select>
+        <p class="hint">Rotation turns the whole picture so a sideways panel reads upright. The layout above follows the orientation you pick.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>4. News feeds</legend>
+        <label for="feeds">Feed URLs, one per line (RSS or Atom)</label>
+        <textarea id="feeds" name="feeds" rows="4" placeholder="https://example.com/news.rss">{{ settings.feeds | join('\n') }}</textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>5. Stock symbols</legend>
+        <label for="symbols">Ticker symbols, separated by spaces or commas</label>
+        <input id="symbols" name="symbols" type="text" autocomplete="off" placeholder="AAPL MSFT VTI"
+               value="{{ settings.symbols | join(' ') }}">
+        <p class="hint">Quotes come from Yahoo Finance's public chart endpoint. It is unofficial and can change or stop working; the mirror then keeps the last quotes and marks them stale.</p>
+      </fieldset>
+
+      <p id="save-status" class="status" role="status"></p>
+      <div class="row actions">
+        <button type="submit" id="save-btn" class="primary">Save and show the mirror</button>
+        {% if settings.configured %}<a class="button" href="/">Back to the mirror</a>{% endif %}
+      </div>
+    </form>
+
+    {% if settings.configured %}
+    <section class="danger">
+      <h2>Reset</h2>
+      <p>Clears the location, units, feeds, symbols, orientation, and rotation, and deletes cached weather, headlines, and quotes. The mirror returns to this first-run page.</p>
+      <button type="button" id="reset-btn">Reset the mirror</button>
+    </section>
+    {% endif %}
+    <p class="version">Magic Mirror {{ version }}</p>
+  </main>
+  <script id="initial-settings" type="application/json">{{ settings | tojson }}</script>
+  <script src="/static/setup.js"></script>
+</body>
+</html>

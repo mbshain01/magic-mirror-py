@@ -1,0 +1,64 @@
+Magic Mirror
+Copyright 2026 the Magic Mirror contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles no third-party code. It installs the Python packages below
+from PyPI at install time, pinned with hashes in requirements.lock. Each package
+keeps its own license; the list is regenerated from the lockfile before every
+release, and a release fails if any dependency is GPL, AGPL, or unlicensed.
+
+Runtime dependencies (from requirements.lock, generated December 14, 2026):
+
+  annotated-doc          MIT
+  annotated-types        MIT
+  anyio                  MIT
+  certifi                MPL-2.0 (used unmodified)
+  click                  BSD-3-Clause
+  fastapi                MIT
+  feedparser             BSD-2-Clause
+  feedparser-sgmllib     PSF-2.0
+  h11                    MIT
+  httpcore               BSD-3-Clause
+  httptools              MIT
+  httpx                  BSD-3-Clause
+  idna                   BSD-3-Clause
+  Jinja2                 BSD-3-Clause
+  MarkupSafe             BSD-3-Clause
+  opentelemetry-api      Apache-2.0 (optional dependency of Starlette; installed with the pinned set)
+  pydantic               MIT
+  pydantic-core          MIT
+  python-dotenv          BSD-3-Clause
+  python-multipart       Apache-2.0
+  PyYAML                 MIT
+  starlette              BSD-3-Clause
+  typing_extensions      PSF-2.0
+  typing-inspection      MIT
+  uvicorn                BSD-3-Clause
+  uvloop                 MIT / Apache-2.0
+  watchfiles             MIT
+  websockets             BSD-3-Clause
+
+Development-only: pytest (MIT).
+
+System software installed by install.sh from Raspberry Pi OS and Debian, not
+redistributed by this project: Chromium (BSD-3-Clause and others), labwc (GPL-2.0,
+run as a separate program), wlr-randr (MIT), seatd (MIT), Python 3 (PSF-2.0),
+DejaVu and Noto fonts (Bitstream Vera / SIL Open Font License).
+
+Data sources:
+
+  Weather forecasts and place search come from Open-Meteo (https://open-meteo.com/).
+  The returned data is licensed CC BY 4.0. The dashboard shows
+  "Weather data by Open-Meteo.com" with a link. The free Open-Meteo API is for
+  non-commercial use; a personal mirror fits that, a paid or ad-supported
+  product would need their commercial API.
+
+  News headlines come from the feed URLs the owner enters. The publishers own
+  that content. The repo ships no feeds and stores no headlines beyond a local
+  cache on the mirror.
+
+  Stock quotes come from Yahoo Finance's public chart endpoint, which is
+  unofficial and undocumented. Quotes are fetched for display on the mirror
+  only and are never committed to the repo. The endpoint can change or stop
+  working without notice.

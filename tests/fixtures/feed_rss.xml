@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example News</title>
+    <link>https://feeds.example/</link>
+    <description>Test feed</description>
+    <item>
+      <title>Council approves new bridge &amp; bike lane</title>
+      <link>https://feeds.example/1</link>
+      <pubDate>Sun, 13 Dec 2026 18:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title><![CDATA[<b>Storm</b> warning issued for the coast]]></title>
+      <link>https://feeds.example/2</link>
+      <pubDate>Sun, 13 Dec 2026 17:30:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Markets close higher after quiet session</title>
+      <link>https://feeds.example/3</link>
+    </item>
+  </channel>
+</rss>

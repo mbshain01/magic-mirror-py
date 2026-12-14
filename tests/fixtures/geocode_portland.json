@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "id": 5746545,
+      "name": "Portland",
+      "latitude": 45.52345,
+      "longitude": -122.67621,
+      "elevation": 12.0,
+      "feature_code": "PPLA2",
+      "country_code": "US",
+      "admin1_id": 5744337,
+      "admin2_id": 5742126,
+      "timezone": "America/Los_Angeles",
+      "population": 652503,
+      "postcodes": ["97201", "97202", "97203"],
+      "country_id": 6252001,
+      "country": "United States",
+      "admin1": "Oregon",
+      "admin2": "Multnomah County"
+    },
+    {
+      "id": 4975802,
+      "name": "Portland",
+      "latitude": 43.66147,
+      "longitude": -70.25533,
+      "elevation": 19.0,
+      "feature_code": "PPLA2",
+      "country_code": "US",
+      "timezone": "America/New_York",
+      "population": 66881,
+      "country": "United States",
+      "admin1": "Maine",
+      "admin2": "Cumberland County"
+    }
+  ],
+  "generationtime_ms": 0.6
+}

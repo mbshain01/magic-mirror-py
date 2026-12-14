@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-orientation="{{ settings.orientation }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Magic Mirror</title>
+  <link rel="stylesheet" href="/static/mirror.css">
+</head>
+<body class="mirror {{ settings.orientation }}" data-clock="{{ settings.clock_format }}"
+      data-timezone="{{ settings.location.timezone if settings.location else '' }}">
+  <main class="grid">
+    <section class="clock-block" aria-label="Clock">
+      <div id="time" class="time">--:--</div>
+      <div id="date" class="date">&nbsp;</div>
+      <div id="place" class="place">{{ settings.location.label if settings.location else '' }}</div>
+    </section>
+
+    <section class="weather-block" aria-label="Weather">
+      <div class="current">
+        <div id="temp" class="temp">--</div>
+        <div class="current-detail">
+          <div id="summary" class="summary">&nbsp;</div>
+          <div id="feels" class="muted">&nbsp;</div>
+          <div id="wind" class="muted">&nbsp;</div>
+        </div>
+      </div>
+      <ol id="forecast" class="forecast"></ol>
+      <div id="weather-status" class="status"></div>
+      <div class="attribution">
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
+      </div>
+    </section>
+
+    <section class="news-block" aria-label="News">
+      <div id="news-status" class="status"></div>
+      <div class="ticker-window news-window">
+        <ul id="headlines" class="ticker vertical"></ul>
+      </div>
+    </section>
+
+    <footer class="stocks-block" aria-label="Stock quotes">
+      <div id="stocks-status" class="status"></div>
+      <div class="ticker-window stocks-window">
+        <div id="quotes" class="ticker horizontal"></div>
+      </div>
+    </footer>
+  </main>
+  <a class="setup-link" href="/setup" title="Settings">&#9881;</a>
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

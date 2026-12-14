@@ -1,0 +1,28 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "AAPL",
+          "exchangeName": "NMS",
+          "fullExchangeName": "NasdaqGS",
+          "instrumentType": "EQUITY",
+          "regularMarketTime": 1797022801,
+          "gmtoffset": -18000,
+          "timezone": "EST",
+          "regularMarketPrice": 248.13,
+          "chartPreviousClose": 245.5,
+          "previousClose": 245.5,
+          "shortName": "Apple Inc.",
+          "longName": "Apple Inc.",
+          "regularMarketDayHigh": 249.2,
+          "regularMarketDayLow": 244.9
+        },
+        "timestamp": [1797000000],
+        "indicators": {"quote": [{"close": [248.13]}]}
+      }
+    ],
+    "error": null
+  }
+}
