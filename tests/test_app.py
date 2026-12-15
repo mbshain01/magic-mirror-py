@@ -12,7 +12,15 @@ FEEDS = ["https://feeds.example/rss.xml", "https://feeds.example/atom.xml"]
 @pytest.fixture
 def make_client(tmp_path, upstream, clock):
     def factory():
-        app = create_app(data_dir=tmp_path, transport=upstream.transport, clock=clock)
+        from mirror.faces.service import build_test_service
+
+        faces = build_test_service(tmp_path, clock=clock, auto_start=False)
+        app = create_app(
+            data_dir=tmp_path,
+            transport=upstream.transport,
+            clock=clock,
+            face_service=faces,
+        )
         return TestClient(app)
 
     return factory

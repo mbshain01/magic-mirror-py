@@ -253,7 +253,57 @@
   // ---------------------------------------------------------------- polling
 
   function settingsKey(s) {
-    return JSON.stringify([s.orientation, s.clock_format, s.temperature_unit, s.location, s.feeds, s.symbols]);
+    return JSON.stringify([
+      s.orientation, s.clock_format, s.temperature_unit, s.location, s.feeds, s.symbols,
+      s.faces_enabled, s.camera_device, s.face_threshold
+    ]);
+  }
+
+  // Presence hook for media widgets (PR #1 spotify_hide_until_face):
+  // when that setting is true, hide private panels unless presence.recognized.
+  // window.mirrorPresenceAllowsPrivate(presence) is the shared gate.
+  window.mirrorPresenceAllowsPrivate = function (presence) {
+    return !!(presence && presence.recognized);
+  };
+
+  function renderGreeting(presence, settings) {
+    var block = $("greeting-block");
+    var elg = $("greeting");
+    if (!settings.faces_enabled) {
+      block.hidden = true;
+      elg.textContent = "";
+      return;
+    }
+    if (presence && presence.status === "recognized" && presence.user_name) {
+      block.hidden = false;
+      elg.textContent = "Hello, " + presence.user_name;
+      return;
+    }
+    if (presence && presence.status === "unknown") {
+      block.hidden = false;
+      elg.textContent = "Hello";
+      return;
+    }
+    block.hidden = true;
+    elg.textContent = "";
+  }
+
+  function renderEnrollment(enrollment) {
+    var block = $("enroll-block");
+    if (!enrollment || !enrollment.active) {
+      block.hidden = true;
+      return;
+    }
+    block.hidden = false;
+    $("enroll-prompt").textContent = enrollment.prompt || enrollment.message || "Stand in view";
+    var detail = "Step " + (enrollment.step_index + 1) + " of " + enrollment.total_steps;
+    if (enrollment.frames_needed) {
+      detail += " · " + enrollment.frames_captured + "/" + enrollment.frames_needed + " frames";
+    }
+    if (enrollment.message && enrollment.message !== enrollment.prompt) {
+      detail += " · " + enrollment.message;
+    }
+    $("enroll-detail").textContent = detail;
   }
 
   function poll() {
@@ -269,6 +319,10 @@
         renderWeather(state.weather);
         renderNews(state.news, s.feeds && s.feeds.length > 0);
         renderStocks(state.stocks, s.symbols && s.symbols.length > 0);
+        renderGreeting(state.presence, s);
+        renderEnrollment(state.enrollment);
+        // Expose latest presence for optional media-widget gating after PR #1 merges.
+        window.mirrorPresence = state.presence || null;
       })
       .catch(function () {
         $("weather-status").textContent = "Mirror service not responding; retrying";

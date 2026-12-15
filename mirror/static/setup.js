@@ -84,7 +84,14 @@
       orientation: document.querySelector('input[name=orientation]:checked').value,
       rotation: parseInt($("rotation").value, 10),
       feeds: $("feeds").value,
-      symbols: $("symbols").value
+      symbols: $("symbols").value,
+      faces_enabled: $("faces_enabled").checked,
+      camera_device: $("camera_device").value,
+      camera_mirror: $("camera_mirror").checked,
+      camera_position: $("camera_position").value,
+      face_threshold: parseFloat($("face_threshold").value),
+      presence_timeout_seconds: parseFloat($("presence_timeout_seconds").value),
+      face_process_fps: parseFloat($("face_process_fps").value)
     };
     $("save-btn").disabled = true;
     setStatus("save-status", "Saving…");
@@ -100,10 +107,157 @@
       .catch(function (err) { setStatus("save-status", String(err.message || err), "bad"); $("save-btn").disabled = false; });
   });
 
+  function renderFaceUsers(users) {
+    var list = $("face-users");
+    if (!list) { return; }
+    list.innerHTML = "";
+    if (!users || !users.length) {
+      var empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "No one enrolled yet.";
+      list.appendChild(empty);
+      return;
+    }
+    users.forEach(function (u) {
+      var li = document.createElement("li");
+      li.dataset.id = u.id;
+      var name = document.createElement("span");
+      name.className = "face-name";
+      name.textContent = u.name;
+      var meta = document.createElement("span");
+      meta.className = "muted";
+      meta.textContent = "(" + u.embedding_count + " embeddings)";
+      var rename = document.createElement("button");
+      rename.type = "button";
+      rename.className = "face-rename";
+      rename.dataset.id = u.id;
+      rename.textContent = "Rename";
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "face-delete";
+      del.dataset.id = u.id;
+      del.textContent = "Delete";
+      li.appendChild(name);
+      li.appendChild(meta);
+      li.appendChild(rename);
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+  }
+
+  function refreshFaces() {
+    return fetch("/api/faces", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        renderFaceUsers(data.users || []);
+        var en = data.enrollment || {};
+        if (en.active) {
+          setStatus("enroll-status", en.message || en.prompt || "Enrollment in progress…");
+          $("enroll-cancel").disabled = false;
+          $("enroll-start").disabled = true;
+        } else if (en.status === "complete") {
+          setStatus("enroll-status", en.message || "Enrollment complete.", "ok");
+          $("enroll-cancel").disabled = true;
+          $("enroll-start").disabled = false;
+        } else {
+          $("enroll-cancel").disabled = true;
+          $("enroll-start").disabled = false;
+        }
+        return data;
+      });
+  }
+
+  var enrollPoll = null;
+  function startEnrollPoll() {
+    if (enrollPoll) { return; }
+    enrollPoll = setInterval(function () {
+      refreshFaces().then(function (data) {
+        if (!data.enrollment || !data.enrollment.active) {
+          clearInterval(enrollPoll);
+          enrollPoll = null;
+        }
+      }).catch(function () {});
+    }, 800);
+  }
+
+  if ($("enroll-start")) {
+    $("enroll-start").addEventListener("click", function () {
+      var name = $("enroll-name").value.trim();
+      if (!name) { setStatus("enroll-status", "Enter a name first.", "bad"); return; }
+      fetch("/api/faces/enroll/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name })
+      })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+        .then(function (res) {
+          if (!res.ok) { throw new Error(res.body.detail || "Could not start enrollment"); }
+          setStatus("enroll-status", "Follow the prompts on the mirror screen.");
+          $("enroll-cancel").disabled = false;
+          $("enroll-start").disabled = true;
+          startEnrollPoll();
+          // Open the dashboard so the guided prompts are visible on the mirror.
+          window.open("/", "_blank");
+        })
+        .catch(function (err) { setStatus("enroll-status", String(err.message || err), "bad"); });
+    });
+    $("enroll-cancel").addEventListener("click", function () {
+      fetch("/api/faces/enroll/cancel", { method: "POST" })
+        .then(function () { setStatus("enroll-status", "Enrollment cancelled."); refreshFaces(); })
+        .catch(function (e) { setStatus("enroll-status", e.message, "bad"); });
+    });
+  }
+
+  var faceUsers = $("face-users");
+  if (faceUsers) {
+    faceUsers.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.dataset) { return; }
+      if (t.classList.contains("face-delete")) {
+        if (!window.confirm("Delete this person and their face embeddings?")) { return; }
+        fetch("/api/faces/users/" + encodeURIComponent(t.dataset.id), { method: "DELETE" })
+          .then(function (r) { if (!r.ok) { throw new Error("Delete failed"); } return r.json(); })
+          .then(function (data) { renderFaceUsers(data.users || []); setStatus("enroll-status", "Deleted.", "ok"); })
+          .catch(function (err) { setStatus("enroll-status", err.message, "bad"); });
+      }
+      if (t.classList.contains("face-rename")) {
+        var next = window.prompt("New name");
+        if (!next) { return; }
+        fetch("/api/faces/users/" + encodeURIComponent(t.dataset.id), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: next })
+        })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+          .then(function (res) {
+            if (!res.ok) { throw new Error(res.body.detail || "Rename failed"); }
+            refreshFaces();
+            setStatus("enroll-status", "Renamed.", "ok");
+          })
+          .catch(function (err) { setStatus("enroll-status", err.message, "bad"); });
+      }
+    });
+  }
+
+  var facesReset = $("faces-reset-btn");
+  if (facesReset) {
+    facesReset.addEventListener("click", function () {
+      if (!window.confirm("Delete every enrolled face? Weather and other settings stay.")) { return; }
+      fetch("/api/faces/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: "FACES" })
+      })
+        .then(function (r) { if (!r.ok) { throw new Error("Reset faces failed"); } return r.json(); })
+        .then(function () { renderFaceUsers([]); setStatus("enroll-status", "All faces cleared.", "ok"); })
+        .catch(function (err) { setStatus("enroll-status", err.message, "bad"); });
+    });
+  }
+
   var resetBtn = $("reset-btn");
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
-      if (!window.confirm("Reset the mirror? Location, feeds, symbols, and display choices will be cleared.")) { return; }
+      if (!window.confirm("Reset the mirror? Location, feeds, symbols, faces, and display choices will be cleared.")) { return; }
       fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "RESET" }) })
         .then(function (r) { if (!r.ok) { throw new Error("Reset failed"); } window.location.href = "/setup"; })
         .catch(function (e) { setStatus("save-status", e.message, "bad"); });

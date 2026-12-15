@@ -36,3 +36,14 @@ button:disabled { opacity: 0.5; }
 .danger { border-top: 1px solid var(--line); margin-top: 2em; padding-top: 1em; }
 .danger button { border-color: var(--bad); color: var(--bad); }
 .version { color: #555; font-size: 0.8em; margin-top: 2em; }
+.faces-enroll, .faces-users { margin-top: 1em; padding-top: 0.6em; border-top: 1px solid var(--line); }
+.faces-enroll h3, .faces-users h3 { font-weight: 400; font-size: 1.05em; margin: 0.4em 0; }
+.face-user-list { list-style: none; padding: 0; margin: 0.4em 0 0.8em; }
+.face-user-list li { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; margin: 0.35em 0; }
+.face-user-list .empty { color: var(--muted); }
+.face-name { font-weight: 500; min-width: 6em; }
+.muted { color: var(--muted); font-size: 0.9em; }
+input[type=number] {
+  width: 100%; font: inherit; padding: 0.5em 0.6em; background: #111; color: var(--fg);
+  border: 1px solid #444; border-radius: 0.3em;
+}

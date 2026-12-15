@@ -2,7 +2,8 @@
 
 python -m mirror serve                 run the dashboard (used by the systemd unit)
 python -m mirror apply-rotation        apply the saved display rotation (used by the kiosk launcher)
-python -m mirror reset                 delete settings and cached data from the shell
+python -m mirror reset                 delete settings, cache, and face data from the shell
+python -m mirror download-models       fetch YuNet and SFace with pinned SHA-256 checks
 """
 
 from __future__ import annotations
@@ -26,6 +27,12 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=int(os.environ.get("MIRROR_PORT", "8080")))
     sub.add_parser("apply-rotation")
     sub.add_parser("reset")
+    dl = sub.add_parser("download-models")
+    dl.add_argument(
+        "--models-dir",
+        default=None,
+        help="Directory for ONNX models (default: <data-dir>/models)",
+    )
     args = parser.parse_args(argv)
 
     data_dir = Path(args.data_dir)
@@ -49,7 +56,18 @@ def main(argv: list[str] | None = None) -> int:
         if cache_dir.exists():
             for p in cache_dir.glob("*.json"):
                 p.unlink()
-        print("Settings cleared. The next start shows first-run setup.")
+        from .faces.store import FaceStore
+
+        FaceStore(data_dir / "faces" / "users.json").reset()
+        print("Settings and face data cleared. The next start shows first-run setup.")
+        return 0
+    if args.cmd == "download-models":
+        from .faces.models import ensure_models
+
+        models_dir = Path(args.models_dir) if getattr(args, "models_dir", None) else data_dir / "models"
+        paths = ensure_models(models_dir, download=True)
+        for name, path in paths.items():
+            print(f"ok {name} -> {path}")
         return 0
     return 2
 

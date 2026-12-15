@@ -20,10 +20,17 @@ ORIENTATIONS = ("landscape", "portrait")
 ROTATIONS = (0, 90, 180, 270)
 TEMPERATURE_UNITS = ("fahrenheit", "celsius")
 CLOCK_FORMATS = ("12h", "24h")
+CAMERA_POSITIONS = ("behind_glass", "beside_glass")
 
 MAX_FEEDS = 10
 MAX_SYMBOLS = 20
 SYMBOL_RE = re.compile(r"^[A-Z0-9^][A-Z0-9.\-^=]{0,14}$")
+
+# Cosine similarity for SFace. OpenCV's published default is ~0.363; we default
+# slightly higher so through-glass glare is less likely to false-accept.
+DEFAULT_FACE_THRESHOLD = 0.40
+DEFAULT_PRESENCE_TIMEOUT = 30.0
+DEFAULT_FACE_FPS = 2.0
 
 # Countries that use Fahrenheit for everyday temperatures.
 FAHRENHEIT_COUNTRIES = frozenset({"US", "BS", "BZ", "KY", "PW", "FM", "MH", "LR"})
@@ -141,6 +148,79 @@ def clean_symbols(values: Any) -> list[str]:
     return out
 
 
+def clean_bool(value: Any, field_name: str) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in ("1", "true", "yes", "on"):
+            return True
+        if lowered in ("0", "false", "no", "off", ""):
+            return False
+    raise SettingsError(f"{field_name} must be true or false.")
+
+
+def clean_camera_device(value: Any) -> str:
+    if value is None:
+        return "0"
+    text = str(value).strip()
+    if not text:
+        return "0"
+    if len(text) > 120:
+        raise SettingsError("Camera device path is too long.")
+    # Numeric index or a device path such as /dev/video0.
+    if text.isdigit():
+        return text
+    if text.startswith("/dev/") or text.startswith("/"):
+        return text
+    raise SettingsError("Camera device must be an index (0) or a path like /dev/video0.")
+
+
+def clean_camera_position(value: Any) -> str:
+    text = str(value or "behind_glass").strip().lower()
+    if text not in CAMERA_POSITIONS:
+        raise SettingsError("Camera position must be behind_glass or beside_glass.")
+    return text
+
+
+def clean_face_threshold(value: Any) -> float:
+    if value is None or value == "":
+        return DEFAULT_FACE_THRESHOLD
+    try:
+        threshold = float(value)
+    except (TypeError, ValueError) as exc:
+        raise SettingsError("Recognition threshold must be a number between 0.2 and 0.8.") from exc
+    if not (0.2 <= threshold <= 0.8):
+        raise SettingsError("Recognition threshold must be between 0.2 and 0.8.")
+    return threshold
+
+
+def clean_presence_timeout(value: Any) -> float:
+    if value is None or value == "":
+        return DEFAULT_PRESENCE_TIMEOUT
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError) as exc:
+        raise SettingsError("Presence timeout must be a number of seconds.") from exc
+    if not (5.0 <= seconds <= 600.0):
+        raise SettingsError("Presence timeout must be between 5 and 600 seconds.")
+    return seconds
+
+
+def clean_face_fps(value: Any) -> float:
+    if value is None or value == "":
+        return DEFAULT_FACE_FPS
+    try:
+        fps = float(value)
+    except (TypeError, ValueError) as exc:
+        raise SettingsError("Face processing rate must be a number.") from exc
+    if not (0.2 <= fps <= 10.0):
+        raise SettingsError("Face processing rate must be between 0.2 and 10 frames per second.")
+    return fps
+
+
 @dataclass
 class Settings:
     location: Location | None = None
@@ -150,6 +230,14 @@ class Settings:
     symbols: list[str] = field(default_factory=list)
     orientation: str = "landscape"
     rotation: int = 0
+    # Phase 3 face recognition (off by default).
+    faces_enabled: bool = False
+    camera_device: str = "0"
+    camera_mirror: bool = True
+    camera_position: str = "behind_glass"
+    face_threshold: float = DEFAULT_FACE_THRESHOLD
+    presence_timeout_seconds: float = DEFAULT_PRESENCE_TIMEOUT
+    face_process_fps: float = DEFAULT_FACE_FPS
 
     @property
     def configured(self) -> bool:
@@ -190,6 +278,15 @@ class Settings:
             symbols=clean_symbols(data.get("symbols")),
             orientation=orientation,
             rotation=rotation,
+            faces_enabled=clean_bool(data.get("faces_enabled", False), "faces_enabled"),
+            camera_device=clean_camera_device(data.get("camera_device", "0")),
+            camera_mirror=clean_bool(data.get("camera_mirror", True), "camera_mirror"),
+            camera_position=clean_camera_position(data.get("camera_position", "behind_glass")),
+            face_threshold=clean_face_threshold(data.get("face_threshold", DEFAULT_FACE_THRESHOLD)),
+            presence_timeout_seconds=clean_presence_timeout(
+                data.get("presence_timeout_seconds", DEFAULT_PRESENCE_TIMEOUT)
+            ),
+            face_process_fps=clean_face_fps(data.get("face_process_fps", DEFAULT_FACE_FPS)),
         )
 
     def apply_update(self, data: dict[str, Any]) -> "Settings":
@@ -209,7 +306,21 @@ class Settings:
                 new_place = True
             else:
                 raise SettingsError("Location must be a place chosen from the search results.")
-        for key in ("temperature_unit", "clock_format", "feeds", "symbols", "orientation", "rotation"):
+        for key in (
+            "temperature_unit",
+            "clock_format",
+            "feeds",
+            "symbols",
+            "orientation",
+            "rotation",
+            "faces_enabled",
+            "camera_device",
+            "camera_mirror",
+            "camera_position",
+            "face_threshold",
+            "presence_timeout_seconds",
+            "face_process_fps",
+        ):
             if key in data and data[key] is not None:
                 merged[key] = data[key]
         if new_place:

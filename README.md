@@ -1,11 +1,13 @@
 # Magic Mirror
 
-An open-source smart mirror for a Raspberry Pi 5. Phase 1 is the public screen:
-a clock, local weather, scrolling news headlines, and a stock ticker, shown
-full-screen by Chromium on Raspberry Pi OS Lite. Settings are entered on the
-mirror itself, or from a phone on the same Wi-Fi, and stay on the Pi.
+An open-source smart mirror for a Raspberry Pi 5. The public screen shows a
+clock, local weather, scrolling news headlines, and a stock ticker, full-screen
+in Chromium on Raspberry Pi OS Lite. Optional on-device face recognition adds a
+greeting and household enrollments. Settings are entered on the mirror itself,
+or from a phone on the same Wi-Fi, and stay on the Pi.
 
-Later phases add per-user Gmail and face recognition. They are not in this code.
+Per-user Gmail is a later phase and is not in this code yet. Optional media
+widgets may land in a separate PR; this branch stays independent of that work.
 
 ## What you need
 
@@ -17,8 +19,10 @@ Later phases add per-user Gmail and face recognition. They are not in this code.
 | Power and cooling | Official 27 W USB-C supply, active cooler |
 | Display | Any HDMI screen, landscape or portrait. micro-HDMI cable for the Pi 5 |
 | Network | Wi-Fi or Ethernet with internet access |
+| Camera (optional) | Camera Module 3 (libcamera/V4L2) or a USB webcam, behind the glass or beside the mirror |
 
-No camera, no Google account, and no API keys are needed for phase 1.
+No camera is required for the public screen. Face recognition needs a camera and
+downloads the YuNet and SFace model files at install time (checksum-pinned).
 
 ## Install
 
@@ -75,6 +79,45 @@ reinstalling.
 The mirror does not guess your location from its IP address. The Pi's timezone
 and locale are shown on the setup page only as a hint.
 
+## Face recognition
+
+Face recognition is **off by default**. Turn it on in setup section 6.
+
+- **On-device only.** OpenCV YuNet (MIT) detects faces; SFace (Apache-2.0)
+  encodes them. Models are fetched with pinned SHA-256 checksums into
+  `/var/lib/magic-mirror/models/` (see `NOTICE`). There is no cloud face API.
+- **Enrollment** is guided on the mirror: look straight, turn slightly, and so
+  on. Any number of household people can be enrolled, each with a name. Raw
+  photos are deleted after encoding. Only embeddings stay, in
+  `/var/lib/magic-mirror/faces/users.json` with mode `0600`.
+- **Camera:** device index or path (USB or Pi camera via libcamera/V4L2),
+  mirror-image option, behind-glass or beside-glass mount note, and a low
+  processing frame rate to keep CPU and heat down.
+- **Presence** is exposed on `/api/state` as `presence` (`nobody`, `unknown`,
+  or `recognized` with a name), with a configurable timeout. The dashboard shows
+  a short greeting when someone known is present.
+- **Controls:** enable/disable, enroll, rename, delete one person, reset all
+  faces. Resetting the whole mirror also clears faces. Unknown faces are never
+  stored.
+- **Not authentication.** Matching a face is a convenience gate for greetings
+  (and later personal panels). It does not lock the setup page or the LAN API.
+  See `SECURITY.md` and `PRIVACY.md`.
+
+### Media “hide until a face is recognized” hook
+
+PR #1 (optional Spotify / YouTube / TMDB widgets) stores a
+`spotify_hide_until_face` setting but does not yet hide the panel. This branch
+exposes `presence.recognized` on `/api/state` and
+`window.mirrorPresenceAllowsPrivate(presence)` in `dashboard.js`. After both
+PRs merge, wire that flag to hide private media unless `presence.recognized` is
+true. Until media lands, the hook is documented and ready.
+
+Re-download models after install if needed:
+
+```bash
+sudo -u mirror /opt/magic-mirror/.venv/bin/python -m mirror --data-dir /var/lib/magic-mirror download-models
+```
+
 ## Reset
 
 Open settings and press **Reset the mirror**, or over SSH:
@@ -83,8 +126,9 @@ Open settings and press **Reset the mirror**, or over SSH:
 sudo -u mirror /opt/magic-mirror/.venv/bin/python -m mirror --data-dir /var/lib/magic-mirror reset
 ```
 
-Reset deletes the location, units, feeds, symbols, orientation, rotation, and
-the cached weather, headlines, and quotes. The next load shows first-run setup.
+Reset deletes the location, units, feeds, symbols, orientation, rotation, face
+enrollments, and the cached weather, headlines, and quotes. The next load shows
+first-run setup. **Reset all faces** in setup clears only enrollments.
 
 ## Where things are
 
@@ -92,6 +136,8 @@ the cached weather, headlines, and quotes. The next load shows first-run setup.
 | --- | --- |
 | Application | `/opt/magic-mirror` |
 | Settings and cache | `/var/lib/magic-mirror/settings.json`, `/var/lib/magic-mirror/cache/` |
+| Face embeddings | `/var/lib/magic-mirror/faces/users.json` (mode `0600`) |
+| Face models | `/var/lib/magic-mirror/models/` |
 | Dashboard service | `systemctl status magic-mirror`, `journalctl -u magic-mirror` |
 | Kiosk log | `/home/mirror/.local/share/magic-mirror/kiosk.log` |
 | Kiosk launcher | `/opt/magic-mirror/kiosk/kiosk.sh`, started from `/home/mirror/.bash_profile` on tty1 |

@@ -8,7 +8,7 @@ from PyPI at install time, pinned with hashes in requirements.lock. Each package
 keeps its own license; the list is regenerated from the lockfile before every
 release, and a release fails if any dependency is GPL, AGPL, or unlicensed.
 
-Runtime dependencies (from requirements.lock, generated December 14, 2026):
+Runtime dependencies (from requirements.lock, generated December 15, 2026):
 
   annotated-doc          MIT
   annotated-types        MIT
@@ -25,6 +25,8 @@ Runtime dependencies (from requirements.lock, generated December 14, 2026):
   idna                   BSD-3-Clause
   Jinja2                 BSD-3-Clause
   MarkupSafe             BSD-3-Clause
+  numpy                  BSD-3-Clause (plus notices inside the wheel)
+  opencv-python-headless Apache-2.0
   opentelemetry-api      Apache-2.0 (optional dependency of Starlette; installed with the pinned set)
   pydantic               MIT
   pydantic-core          MIT
@@ -40,6 +42,21 @@ Runtime dependencies (from requirements.lock, generated December 14, 2026):
   websockets             BSD-3-Clause
 
 Development-only: pytest (MIT).
+
+On-device face models (fetched at install or via `python -m mirror download-models`,
+not redistributed in git; SHA-256 pinned; license sidecar written next to each file):
+
+  face_detection_yunet_2023mar.onnx
+    License: MIT (Shiqi Yu / OpenCV Zoo)
+    SHA-256: 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
+    Source: https://github.com/opencv/opencv_zoo (models/face_detection_yunet)
+    Unmodified ONNX weights. Not relicensed by this project.
+
+  face_recognition_sface_2021dec.onnx
+    License: Apache-2.0 (OpenCV Zoo)
+    SHA-256: 0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79
+    Source: https://github.com/opencv/opencv_zoo (models/face_recognition_sface)
+    Unmodified ONNX weights. Not relicensed by this project.
 
 System software installed by install.sh from Raspberry Pi OS and Debian, not
 redistributed by this project: Chromium (BSD-3-Clause and others), labwc (GPL-2.0,
