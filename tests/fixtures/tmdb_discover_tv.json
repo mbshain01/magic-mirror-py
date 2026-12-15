@@ -1,0 +1,19 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 201,
+      "name": "Example Show",
+      "first_air_date": "2023-09-10",
+      "poster_path": "/poster_show.jpg",
+      "overview": "A sample show TMDB lists on Netflix."
+    },
+    {
+      "id": 202,
+      "name": "Another Series",
+      "first_air_date": "2022-03-01",
+      "poster_path": "/poster_series.jpg",
+      "overview": "Second sample show."
+    }
+  ]
+}

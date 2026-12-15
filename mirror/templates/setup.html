@@ -80,6 +80,58 @@
         <p class="hint">Quotes come from Yahoo Finance's public chart endpoint. It is unofficial and can change or stop working; the mirror then keeps the last quotes and marks them stale.</p>
       </fieldset>
 
+      <fieldset class="media-setup">
+        <legend>6. Optional media widgets</legend>
+        <p class="hint">All off by default. Each widget needs your own developer key or client ID. Keys stay in a private file on this mirror and are never shown to the browser after you save them.</p>
+
+        <div class="media-widget">
+          <label class="choice"><input type="checkbox" id="spotify_enabled" name="spotify_enabled"
+            {% if settings.spotify_enabled %}checked{% endif %}> Spotify now-playing</label>
+          <p class="hint">Shows the track you are already playing elsewhere. No playback control. Create a Spotify developer app, set the redirect URI to
+            <code id="spotify-redirect">{{ spotify_redirect_uri }}</code>,
+            and paste the client ID below. Development Mode needs a Premium owner and up to five allowlisted users.</p>
+          <label for="spotify_client_id">Spotify client ID</label>
+          <input id="spotify_client_id" name="spotify_client_id" type="text" autocomplete="off"
+                 placeholder="32-character hex client ID"
+                 value="{{ settings.spotify_client_id }}">
+          <label class="choice"><input type="checkbox" id="spotify_hide_until_face" name="spotify_hide_until_face"
+            {% if settings.spotify_hide_until_face %}checked{% endif %}> Hide until a face is recognized (stub — faces come later)</label>
+          <p class="hint">Spotify rejects phone redirects to a home-network address. Finish Connect Spotify in the mirror's own browser, or from a computer with an SSH tunnel to <code>127.0.0.1</code> on this Pi. A phone can still enter the client ID here.</p>
+          <div class="row wrap">
+            <a class="button" id="spotify-connect" href="/api/spotify/connect">Connect Spotify</a>
+            <button type="button" id="spotify-disconnect" {% if not settings.spotify_connected %}disabled{% endif %}>Disconnect Spotify</button>
+            <span id="spotify-conn-status" class="chosen">{% if settings.spotify_connected %}Connected{% else %}Not connected{% endif %}</span>
+          </div>
+          <p id="spotify-setup-status" class="status" role="status"></p>
+        </div>
+
+        <div class="media-widget">
+          <label class="choice"><input type="checkbox" id="youtube_enabled" name="youtube_enabled"
+            {% if settings.youtube_enabled %}checked{% endif %}> YouTube channel stats</label>
+          <p class="hint">Public channel name, subscriber count, and latest uploads (titles and thumbnails that link out). No embedded player. Restrict your Google API key to the YouTube Data API.</p>
+          <label for="youtube_channels">Channel IDs or @handles, one per line</label>
+          <textarea id="youtube_channels" name="youtube_channels" rows="3"
+                    placeholder="UC…&#10;@SomeChannel">{{ settings.youtube_channels | join('\n') }}</textarea>
+          <label for="youtube_api_key">YouTube Data API key{% if settings.youtube_api_key_set %} (saved — leave blank to keep){% endif %}</label>
+          <input id="youtube_api_key" name="youtube_api_key" type="password" autocomplete="off"
+                 placeholder="{% if settings.youtube_api_key_set %}•••••••• (unchanged if blank){% else %}API key{% endif %}" value="">
+          <button type="button" id="youtube-disconnect" {% if not settings.youtube_api_key_set %}disabled{% endif %}>Remove YouTube key</button>
+        </div>
+
+        <div class="media-widget">
+          <label class="choice"><input type="checkbox" id="netflix_enabled" name="netflix_enabled"
+            {% if settings.netflix_enabled %}checked{% endif %}> Titles on Netflix (TMDB list)</label>
+          <p class="hint"><strong>Not a Netflix integration.</strong> There is no public Netflix API. This shows titles TMDB reports as available on Netflix in your region, with TMDB and JustWatch credit, plus a link to open Netflix or search. It is not your account, My List, or recommendations.</p>
+          <label for="netflix_region">Watch region (country code)</label>
+          <input id="netflix_region" name="netflix_region" type="text" maxlength="2" autocomplete="off"
+                 value="{{ settings.netflix_region }}" placeholder="US">
+          <label for="tmdb_api_key">TMDB API key{% if settings.tmdb_api_key_set %} (saved — leave blank to keep){% endif %}</label>
+          <input id="tmdb_api_key" name="tmdb_api_key" type="password" autocomplete="off"
+                 placeholder="{% if settings.tmdb_api_key_set %}•••••••• (unchanged if blank){% else %}API key{% endif %}" value="">
+          <button type="button" id="netflix-disconnect" {% if not settings.tmdb_api_key_set %}disabled{% endif %}>Remove TMDB key</button>
+        </div>
+      </fieldset>
+
       <p id="save-status" class="status" role="status"></p>
       <div class="row actions">
         <button type="submit" id="save-btn" class="primary">Save and show the mirror</button>
@@ -90,7 +142,7 @@
     {% if settings.configured %}
     <section class="danger">
       <h2>Reset</h2>
-      <p>Clears the location, units, feeds, symbols, orientation, and rotation, and deletes cached weather, headlines, and quotes. The mirror returns to this first-run page.</p>
+      <p>Clears the location, units, feeds, symbols, orientation, media widgets, API keys, OAuth tokens, and cached data. The mirror returns to this first-run page.</p>
       <button type="button" id="reset-btn">Reset the mirror</button>
     </section>
     {% endif %}

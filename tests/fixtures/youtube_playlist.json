@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "snippet": {
+        "title": "Latest Upload One",
+        "publishedAt": "2026-12-01T12:00:00Z",
+        "resourceId": {"videoId": "vid001"},
+        "thumbnails": {
+          "medium": {"url": "https://i.ytimg.com/vi/vid001/mqdefault.jpg"}
+        }
+      },
+      "contentDetails": {"videoId": "vid001"}
+    },
+    {
+      "snippet": {
+        "title": "Latest Upload Two",
+        "publishedAt": "2026-11-20T12:00:00Z",
+        "resourceId": {"videoId": "vid002"},
+        "thumbnails": {
+          "medium": {"url": "https://i.ytimg.com/vi/vid002/mqdefault.jpg"}
+        }
+      },
+      "contentDetails": {"videoId": "vid002"}
+    }
+  ]
+}

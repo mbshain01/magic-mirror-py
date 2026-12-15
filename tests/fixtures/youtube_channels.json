@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": "UCtestchannel00000000001",
+      "snippet": {
+        "title": "Mirror Test Channel",
+        "thumbnails": {
+          "default": {"url": "https://yt.example/avatar.jpg"},
+          "medium": {"url": "https://yt.example/avatar_m.jpg"}
+        }
+      },
+      "statistics": {
+        "subscriberCount": "12345",
+        "hiddenSubscriberCount": false
+      },
+      "contentDetails": {
+        "relatedPlaylists": {
+          "uploads": "UUtestchannel00000000001"
+        }
+      }
+    }
+  ]
+}

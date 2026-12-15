@@ -62,3 +62,15 @@ Data sources:
   unofficial and undocumented. Quotes are fetched for display on the mirror
   only and are never committed to the repo. The endpoint can change or stop
   working without notice.
+
+  Optional Spotify now-playing uses the Spotify Web API with the owner's own
+  client ID. Track metadata and art are shown with Spotify branding and a link
+  back to Spotify. Streaming integrations are for personal, non-commercial use.
+
+  Optional YouTube channel stats use the YouTube Data API with the owner's own
+  API key. Public channel data and thumbnails are shown with YouTube branding.
+
+  Optional “titles on Netflix” lists use The Movie Database (TMDB) API with the
+  owner's own key. This product uses the TMDB API but is not endorsed or
+  certified by TMDB. Watch-provider data comes from JustWatch. This is not a
+  Netflix integration; the app never logs in to Netflix or scrapes it.

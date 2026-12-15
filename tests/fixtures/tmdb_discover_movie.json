@@ -1,0 +1,19 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 101,
+      "title": "Example Movie",
+      "release_date": "2025-06-01",
+      "poster_path": "/poster_movie.jpg",
+      "overview": "A sample movie TMDB lists on Netflix."
+    },
+    {
+      "id": 102,
+      "title": "Another Film",
+      "release_date": "2024-01-15",
+      "poster_path": "/poster_film.jpg",
+      "overview": "Second sample."
+    }
+  ]
+}

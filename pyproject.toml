@@ -1,7 +1,7 @@
 [project]
 name = "magic-mirror-py"
 version = "0.1.0"
-description = "Phase 1 smart-mirror dashboard for Raspberry Pi 5 on Raspberry Pi OS Lite"
+description = "Smart-mirror dashboard for Raspberry Pi 5 on Raspberry Pi OS Lite, with optional Spotify, YouTube, and TMDB Netflix-availability widgets"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 dependencies = [
