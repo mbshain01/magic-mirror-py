@@ -1,0 +1,19 @@
+{
+  "timestamp": 1700000000000,
+  "progress_ms": 65000,
+  "is_playing": true,
+  "item": {
+    "name": "Test Track",
+    "duration_ms": 210000,
+    "artists": [{"name": "Test Artist"}, {"name": "Featured"}],
+    "album": {
+      "name": "Test Album",
+      "images": [
+        {"url": "https://i.scdn.co/image/large", "width": 640, "height": 640},
+        {"url": "https://i.scdn.co/image/medium", "width": 300, "height": 300},
+        {"url": "https://i.scdn.co/image/small", "width": 64, "height": 64}
+      ]
+    },
+    "external_urls": {"spotify": "https://open.spotify.com/track/abc123"}
+  }
+}

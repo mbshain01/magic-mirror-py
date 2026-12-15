@@ -250,10 +250,178 @@
     });
   }
 
+  // ---------------------------------------------------------------- media widgets
+
+  function setHidden(node, hidden) {
+    if (!node) { return; }
+    if (hidden) { node.setAttribute("hidden", ""); }
+    else { node.removeAttribute("hidden"); }
+  }
+
+  function formatCount(n) {
+    if (n === null || n === undefined) { return ""; }
+    if (n >= 1e6) { return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M"; }
+    if (n >= 1e3) { return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "K"; }
+    return String(n);
+  }
+
+  function msClock(ms) {
+    if (ms === null || ms === undefined) { return ""; }
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function renderSpotify(block, enabled) {
+    var panel = $("spotify-panel");
+    setHidden(panel, !enabled);
+    if (!enabled) { return; }
+    var status = $("spotify-status");
+    var body = $("spotify-body");
+    status.textContent = staleText(block, "Spotify");
+    body.innerHTML = "";
+    if (!block || !block.ok || !block.data) {
+      body.appendChild(el("div", "spotify-empty", block && block.error ? "Spotify unavailable" : "Waiting for Spotify"));
+      return;
+    }
+    var d = block.data;
+    if (d.missing_token) {
+      body.appendChild(el("div", "spotify-empty", "Connect Spotify in settings"));
+      return;
+    }
+    if (d.empty || !d.track) {
+      body.appendChild(el("div", "spotify-empty", "Nothing playing"));
+      return;
+    }
+    var t = d.track;
+    var row = el("div", "spotify-now");
+    if (t.art_url) {
+      var img = el("img", "spotify-art");
+      img.src = t.art_url;
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      row.appendChild(img);
+    }
+    var meta = el("div", "spotify-meta");
+    var title = el("a", "spotify-track", t.name || "Unknown track");
+    title.href = t.spotify_url || "https://open.spotify.com/";
+    title.target = "_blank";
+    title.rel = "noopener";
+    meta.appendChild(title);
+    meta.appendChild(el("div", "spotify-artists", (t.artists || []).join(", ")));
+    if (t.duration_ms && t.progress_ms !== null && t.progress_ms !== undefined) {
+      var bar = el("div", "spotify-progress");
+      var fill = el("span");
+      var pct = Math.max(0, Math.min(100, (t.progress_ms / t.duration_ms) * 100));
+      fill.style.width = pct + "%";
+      bar.appendChild(fill);
+      meta.appendChild(bar);
+      meta.appendChild(el("div", "muted", msClock(t.progress_ms) + " / " + msClock(t.duration_ms) +
+        (d.is_playing ? "" : "  ·  paused")));
+    }
+    row.appendChild(meta);
+    body.appendChild(row);
+  }
+
+  function renderYoutube(block, enabled) {
+    var panel = $("youtube-panel");
+    setHidden(panel, !enabled);
+    if (!enabled) { return; }
+    var status = $("youtube-status");
+    var body = $("youtube-body");
+    status.textContent = staleText(block, "YouTube");
+    body.innerHTML = "";
+    if (!block || !block.ok || !block.data) {
+      body.appendChild(el("div", "empty", block && block.error ? "YouTube unavailable" : "Waiting for YouTube"));
+      return;
+    }
+    (block.data.channels || []).forEach(function (ch) {
+      var wrap = el("div", "youtube-channel");
+      var head = el("div", "youtube-channel-head");
+      if (ch.thumbnail) {
+        var avatar = el("img");
+        avatar.src = ch.thumbnail;
+        avatar.alt = "";
+        head.appendChild(avatar);
+      }
+      var title = el("a", "youtube-channel-title", ch.title || "Channel");
+      title.href = ch.channel_url || "https://www.youtube.com/";
+      title.target = "_blank";
+      title.rel = "noopener";
+      head.appendChild(title);
+      if (!ch.hidden_subscriber_count && ch.subscriber_count !== null && ch.subscriber_count !== undefined) {
+        head.appendChild(el("span", "youtube-subs", formatCount(ch.subscriber_count) + " subscribers"));
+      }
+      wrap.appendChild(head);
+      var list = el("ul", "youtube-uploads");
+      (ch.uploads || []).slice(0, 4).forEach(function (v) {
+        var li = el("li");
+        var a = el("a");
+        a.href = v.url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        if (v.thumbnail) {
+          var thumb = el("img");
+          thumb.src = v.thumbnail;
+          thumb.alt = "";
+          a.appendChild(thumb);
+        }
+        a.appendChild(el("span", "yt-title", v.title || ""));
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+      wrap.appendChild(list);
+      body.appendChild(wrap);
+    });
+  }
+
+  function renderNetflix(block, enabled) {
+    var panel = $("netflix-panel");
+    setHidden(panel, !enabled);
+    if (!enabled) { return; }
+    var status = $("netflix-status");
+    var body = $("netflix-body");
+    var note = $("netflix-disclaimer");
+    status.textContent = staleText(block, "Netflix list");
+    body.innerHTML = "";
+    if (!block || !block.ok || !block.data) {
+      note.textContent = "";
+      body.appendChild(el("div", "empty", block && block.error ? "List unavailable" : "Waiting for TMDB"));
+      return;
+    }
+    note.textContent = block.data.disclaimer || "";
+    (block.data.titles || []).forEach(function (t) {
+      var a = el("a", "netflix-item");
+      a.href = t.netflix_search_url || "https://www.netflix.com/";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.title = t.title + (t.year ? " (" + t.year + ")" : "");
+      if (t.poster_url) {
+        var img = el("img");
+        img.src = t.poster_url;
+        img.alt = t.title || "";
+        a.appendChild(img);
+      }
+      a.appendChild(el("span", "nf-title", t.title + (t.year ? " · " + t.year : "")));
+      body.appendChild(a);
+    });
+  }
+
+  function syncMediaVisibility(s) {
+    var any = !!(s.spotify_enabled || s.youtube_enabled || s.netflix_enabled);
+    setHidden($("media-block"), !any);
+    body.classList.toggle("has-media", any);
+  }
+
   // ---------------------------------------------------------------- polling
 
   function settingsKey(s) {
-    return JSON.stringify([s.orientation, s.clock_format, s.temperature_unit, s.location, s.feeds, s.symbols]);
+    return JSON.stringify([
+      s.orientation, s.clock_format, s.temperature_unit, s.location, s.feeds, s.symbols,
+      s.spotify_enabled, s.youtube_enabled, s.netflix_enabled, s.youtube_channels, s.netflix_region,
+      s.spotify_hide_until_face
+    ]);
   }
 
   function poll() {
@@ -269,6 +437,10 @@
         renderWeather(state.weather);
         renderNews(state.news, s.feeds && s.feeds.length > 0);
         renderStocks(state.stocks, s.symbols && s.symbols.length > 0);
+        syncMediaVisibility(s);
+        renderSpotify(state.spotify, !!s.spotify_enabled);
+        renderYoutube(state.youtube, !!s.youtube_enabled);
+        renderNetflix(state.netflix, !!s.netflix_enabled);
       })
       .catch(function () {
         $("weather-status").textContent = "Mirror service not responding; retrying";

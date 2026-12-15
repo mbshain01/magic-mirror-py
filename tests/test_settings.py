@@ -141,3 +141,29 @@ def test_save_is_atomic_and_leaves_no_temp_files(tmp_path):
     data = json.loads((tmp_path / "settings.json").read_text())
     assert data["location"]["timezone"] == "Europe/Berlin"
     assert data["configured"] is True
+
+
+def test_media_widget_settings_default_off_and_round_trip():
+    s = Settings()
+    assert s.spotify_enabled is False and s.youtube_enabled is False and s.netflix_enabled is False
+    assert s.any_media_enabled is False
+    s2 = s.apply_update(
+        {
+            "location": PORTLAND,
+            "spotify_enabled": True,
+            "spotify_client_id": "0123456789abcdef0123456789abcdef",
+            "spotify_hide_until_face": True,
+            "youtube_enabled": True,
+            "youtube_channels": "UCtestchannel00000000001\n@Handle",
+            "netflix_enabled": True,
+            "netflix_region": "gb",
+        }
+    )
+    assert s2.spotify_enabled and s2.spotify_hide_until_face
+    assert s2.spotify_client_id == "0123456789abcdef0123456789abcdef"
+    assert s2.youtube_channels == ["UCtestchannel00000000001", "@Handle"]
+    assert s2.netflix_region == "GB"
+    assert s2.any_media_enabled is True
+    # Choosing a new place without naming a region updates the Netflix region default.
+    s3 = s2.apply_update({"location": BERLIN})
+    assert s3.netflix_region == "DE"

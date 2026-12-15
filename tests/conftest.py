@@ -27,12 +27,17 @@ class FakeClock:
 
 
 class FakeUpstream:
-    """Mock transport standing in for Open-Meteo, feeds, and Yahoo. Records calls and can be told to fail."""
+    """Mock transport for Open-Meteo, feeds, Yahoo, Spotify, YouTube, and TMDB."""
 
     def __init__(self):
         self.calls: list[str] = []
-        self.fail: set[str] = set()  # any of "geocode", "forecast", "feed", "quote"
+        self.fail: set[str] = set()  # geocode, forecast, feed, quote, spotify, youtube, tmdb, spotify_token
         self.forecast_unit_seen: list[str] = []
+        self.spotify_now_empty = False
+        self.spotify_status = 200
+        self.spotify_retry_after = "2"
+        self.youtube_quota = False
+        self.seen_api_keys: list[str] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         host = request.url.host
@@ -69,6 +74,59 @@ class FakeUpstream:
             data = load_fixture("quote.json")
             data["chart"]["result"][0]["meta"]["symbol"] = symbol
             return httpx.Response(200, json=data)
+        if host == "accounts.spotify.com":
+            if path.endswith("/api/token"):
+                if "spotify_token" in self.fail:
+                    return httpx.Response(400, json={"error": "invalid_grant"})
+                return httpx.Response(
+                    200,
+                    json={
+                        "access_token": "access-from-refresh",
+                        "token_type": "Bearer",
+                        "expires_in": 3600,
+                        "refresh_token": "refresh-keep",
+                        "scope": "user-read-currently-playing",
+                    },
+                )
+            return httpx.Response(404)
+        if host == "api.spotify.com":
+            if "spotify" in self.fail or self.spotify_status >= 400:
+                status = self.spotify_status if self.spotify_status >= 400 else 500
+                headers = {}
+                body: dict = {"error": {"status": status, "message": "fail"}}
+                if status == 429:
+                    headers["Retry-After"] = self.spotify_retry_after
+                    body["error"]["reason"] = "rate_limit"
+                if status == 403:
+                    body = {"error": {"status": 403, "message": "Forbidden", "reason": "FORBIDDEN"}}
+                return httpx.Response(status, json=body, headers=headers)
+            if self.spotify_now_empty:
+                return httpx.Response(204)
+            return httpx.Response(200, json=load_fixture("spotify_now.json"))
+        if host == "www.googleapis.com" and path.startswith("/youtube/v3/"):
+            key = request.url.params.get("key", "")
+            self.seen_api_keys.append(key)
+            if "youtube" in self.fail or self.youtube_quota:
+                return httpx.Response(
+                    403,
+                    json={"error": {"code": 403, "message": "quota", "errors": [{"reason": "quotaExceeded"}]}},
+                )
+            if path.endswith("/channels"):
+                return httpx.Response(200, json=load_fixture("youtube_channels.json"))
+            if path.endswith("/playlistItems"):
+                return httpx.Response(200, json=load_fixture("youtube_playlist.json"))
+            if "search" in path:
+                # Phase 5 must not call search.list on the normal refresh path.
+                return httpx.Response(500, json={"error": {"message": "search.list must not be used"}})
+            return httpx.Response(404)
+        if host == "api.themoviedb.org":
+            if "tmdb" in self.fail:
+                return httpx.Response(401, json={"status_code": 7, "status_message": "Invalid API key"})
+            if path.endswith("/discover/movie"):
+                return httpx.Response(200, json=load_fixture("tmdb_discover_movie.json"))
+            if path.endswith("/discover/tv"):
+                return httpx.Response(200, json=load_fixture("tmdb_discover_tv.json"))
+            return httpx.Response(404)
         return httpx.Response(404)
 
     @property

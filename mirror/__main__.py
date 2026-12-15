@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .app import default_data_dir
 from .display import apply_rotation
+from .secrets import SecretsStore
 from .settings import SettingsStore
 
 
@@ -30,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
 
     data_dir = Path(args.data_dir)
     store = SettingsStore(data_dir / "settings.json")
+    secrets_store = SecretsStore(data_dir / "secrets.json")
 
     if args.cmd == "serve":
         import uvicorn
@@ -45,11 +47,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result.get("applied") else 1
     if args.cmd == "reset":
         store.reset()
+        secrets_store.reset()
         cache_dir = data_dir / "cache"
         if cache_dir.exists():
             for p in cache_dir.glob("*.json"):
                 p.unlink()
-        print("Settings cleared. The next start shows first-run setup.")
+        print("Settings, secrets, and cache cleared. The next start shows first-run setup.")
         return 0
     return 2
 

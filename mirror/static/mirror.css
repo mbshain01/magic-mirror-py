@@ -52,6 +52,16 @@ body.landscape .grid {
     "stocks stocks";
 }
 
+/* With media widgets: news shares the middle row with the media column. */
+body.landscape.has-media .grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "clock weather"
+    "news  media"
+    "stocks stocks";
+}
+
 /* Portrait: one vertical stack. */
 body.portrait .grid {
   grid-template-columns: minmax(0, 1fr);
@@ -64,9 +74,20 @@ body.portrait .grid {
   padding: 1.4em 1.2em;
 }
 
+body.portrait.has-media .grid {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "clock"
+    "weather"
+    "media"
+    "news"
+    "stocks";
+}
+
 .clock-block { grid-area: clock; min-width: 0; }
 .weather-block { grid-area: weather; min-width: 0; }
 .news-block { grid-area: news; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.media-block { grid-area: media; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.7em; overflow: auto; }
 .stocks-block { grid-area: stocks; min-width: 0; }
 
 .time {
@@ -147,3 +168,147 @@ body.portrait .forecast .fc-summary { max-width: 5.2em; }
   opacity: 0.35;
 }
 .setup-link:hover, .setup-link:focus { opacity: 1; color: var(--fg); }
+
+/* ---- Phase 5 media widgets ---- */
+
+.media-panel {
+  border-top: 1px solid #1c1c1c;
+  padding-top: 0.45em;
+  min-width: 0;
+}
+.media-panel:first-child { border-top: 0; padding-top: 0; }
+.media-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6em;
+  margin-bottom: 0.35em;
+}
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 0.85em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.brand-mark { width: 1.1em; height: 1.1em; display: block; flex: 0 0 auto; }
+.not-netflix { color: var(--muted); font-weight: 300; font-size: 0.85em; }
+.media-note { color: var(--muted); font-size: 0.7em; margin: 0 0 0.4em; line-height: 1.3; }
+.media-credits { display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
+.media-credits .sep { color: #444; }
+
+.spotify-body { min-height: 2.5em; }
+.spotify-now {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+  min-width: 0;
+}
+.spotify-art {
+  width: 3.6em;
+  height: 3.6em;
+  object-fit: contain; /* branding: do not crop cover art */
+  background: #111;
+  flex: 0 0 auto;
+}
+.spotify-meta { min-width: 0; flex: 1 1 auto; }
+.spotify-track { font-size: 1.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spotify-artists { color: var(--muted); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spotify-progress {
+  margin-top: 0.35em;
+  height: 0.18em;
+  background: #222;
+  border-radius: 0;
+  overflow: hidden;
+}
+.spotify-progress > span {
+  display: block;
+  height: 100%;
+  background: #1DB954;
+  width: 0%;
+}
+.spotify-empty { color: var(--muted); font-size: 0.9em; }
+
+.youtube-channel { margin-bottom: 0.55em; }
+.youtube-channel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-bottom: 0.3em;
+  min-width: 0;
+}
+.youtube-channel-head img {
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.youtube-channel-title { font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.youtube-subs { color: var(--muted); font-size: 0.75em; white-space: nowrap; }
+.youtube-uploads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.youtube-uploads a {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  color: var(--fg);
+  text-decoration: none;
+  min-width: 0;
+}
+.youtube-uploads img {
+  width: 4.2em;
+  height: 2.35em;
+  object-fit: cover;
+  background: #111;
+  flex: 0 0 auto;
+}
+.youtube-uploads .yt-title {
+  font-size: 0.8em;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.netflix-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.8em, 1fr));
+  gap: 0.45em;
+}
+.netflix-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  color: var(--fg);
+  text-decoration: none;
+  min-width: 0;
+}
+.netflix-item img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: #111;
+}
+.netflix-item .nf-title {
+  font-size: 0.65em;
+  line-height: 1.2;
+  color: var(--muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+body.portrait .spotify-art { width: 3em; height: 3em; }
+body.portrait .netflix-body { grid-template-columns: repeat(auto-fill, minmax(4.2em, 1fr)); }

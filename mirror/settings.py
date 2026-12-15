@@ -23,7 +23,12 @@ CLOCK_FORMATS = ("12h", "24h")
 
 MAX_FEEDS = 10
 MAX_SYMBOLS = 20
+MAX_YOUTUBE_CHANNELS = 5
 SYMBOL_RE = re.compile(r"^[A-Z0-9^][A-Z0-9.\-^=]{0,14}$")
+# Spotify client IDs are opaque hex strings from the developer dashboard.
+SPOTIFY_CLIENT_ID_RE = re.compile(r"^[0-9a-fA-F]{32}$")
+# ISO 3166-1 alpha-2 region codes for TMDB watch_region.
+REGION_RE = re.compile(r"^[A-Za-z]{2}$")
 
 # Countries that use Fahrenheit for everyday temperatures.
 FAHRENHEIT_COUNTRIES = frozenset({"US", "BS", "BZ", "KY", "PW", "FM", "MH", "LR"})
@@ -141,6 +146,93 @@ def clean_symbols(values: Any) -> list[str]:
     return out
 
 
+def clean_bool(value: Any, field_name: str) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in ("1", "true", "yes", "on"):
+            return True
+        if lowered in ("0", "false", "no", "off", ""):
+            return False
+    raise SettingsError(f"{field_name} must be true or false.")
+
+
+def clean_spotify_client_id(value: Any) -> str:
+    if value is None:
+        return ""
+    client_id = str(value).strip()
+    if not client_id:
+        return ""
+    if not SPOTIFY_CLIENT_ID_RE.match(client_id):
+        raise SettingsError("Spotify client ID must be the 32-character hex ID from the Spotify developer dashboard.")
+    return client_id.lower()
+
+
+def clean_youtube_channels(values: Any) -> list[str]:
+    """Accept channel IDs, /channel/ URLs, or @handles, one per line or as a list."""
+    if values is None:
+        return []
+    if isinstance(values, str):
+        raw = re.split(r"[\n,]+", values)
+    elif isinstance(values, (list, tuple)):
+        raw = [str(v) for v in values]
+    else:
+        raise SettingsError("YouTube channels must be a list or text.")
+    out: list[str] = []
+    for item in raw:
+        channel = normalize_youtube_channel(item.strip())
+        if not channel:
+            continue
+        if channel not in out:
+            out.append(channel)
+    if len(out) > MAX_YOUTUBE_CHANNELS:
+        raise SettingsError(f"Use at most {MAX_YOUTUBE_CHANNELS} YouTube channels.")
+    return out
+
+
+def normalize_youtube_channel(value: str) -> str:
+    """Return a UC… channel ID, an @handle, or empty if the text is blank."""
+    text = value.strip()
+    if not text:
+        return ""
+    if text.startswith("@"):
+        handle = text[1:].strip()
+        if not re.fullmatch(r"[A-Za-z0-9._\-]{3,30}", handle):
+            raise SettingsError(f"Not a valid YouTube handle: {value}")
+        return "@" + handle
+    parsed = urlparse(text)
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        path = parsed.path.strip("/")
+        parts = path.split("/")
+        if len(parts) >= 2 and parts[0] == "channel" and parts[1].startswith("UC"):
+            return parts[1][:64]
+        if len(parts) >= 1 and parts[0].startswith("@"):
+            return normalize_youtube_channel(parts[0])
+        if len(parts) >= 2 and parts[0] == "c":
+            raise SettingsError(
+                "Custom /c/ YouTube URLs are not supported; paste the channel ID (UC…) or an @handle."
+            )
+        raise SettingsError(f"Could not read a YouTube channel from: {value}")
+    if text.startswith("UC") and re.fullmatch(r"UC[A-Za-z0-9_\-]{20,}", text):
+        return text[:64]
+    if re.fullmatch(r"[A-Za-z0-9._\-]{3,30}", text):
+        # Bare handle without @ — treat as a handle.
+        return "@" + text
+    raise SettingsError(f"Not a valid YouTube channel ID or handle: {value}")
+
+
+def clean_region(value: Any, default: str = "US") -> str:
+    if value is None or value == "":
+        return default
+    region = str(value).strip().upper()
+    if not REGION_RE.match(region):
+        raise SettingsError("Netflix region must be a two-letter country code such as US or GB.")
+    return region
+
+
 @dataclass
 class Settings:
     location: Location | None = None
@@ -150,15 +242,31 @@ class Settings:
     symbols: list[str] = field(default_factory=list)
     orientation: str = "landscape"
     rotation: int = 0
+    # Optional media widgets (Phase 5). All off by default.
+    spotify_enabled: bool = False
+    spotify_client_id: str = ""
+    # Stub for Phase 3 faces: when True, the dashboard will hide now-playing
+    # until a face is recognized. Faces are not built yet, so the panel still
+    # shows; the flag is stored for later.
+    spotify_hide_until_face: bool = False
+    youtube_enabled: bool = False
+    youtube_channels: list[str] = field(default_factory=list)
+    netflix_enabled: bool = False
+    netflix_region: str = "US"
 
     @property
     def configured(self) -> bool:
         """First run is done once a weather location has been chosen."""
         return self.location is not None
 
+    @property
+    def any_media_enabled(self) -> bool:
+        return self.spotify_enabled or self.youtube_enabled or self.netflix_enabled
+
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["configured"] = self.configured
+        data["any_media_enabled"] = self.any_media_enabled
         if self.location is not None:
             data["location"]["label"] = self.location.label
         return data
@@ -182,6 +290,15 @@ class Settings:
             raise SettingsError("Display rotation must be 0, 90, 180, or 270.") from exc
         if rotation not in ROTATIONS:
             raise SettingsError("Display rotation must be 0, 90, 180, or 270.")
+        spotify_enabled = clean_bool(data.get("spotify_enabled", False), "spotify_enabled")
+        youtube_enabled = clean_bool(data.get("youtube_enabled", False), "youtube_enabled")
+        netflix_enabled = clean_bool(data.get("netflix_enabled", False), "netflix_enabled")
+        hide_until_face = clean_bool(data.get("spotify_hide_until_face", False), "spotify_hide_until_face")
+        client_id = clean_spotify_client_id(data.get("spotify_client_id", ""))
+        if spotify_enabled and not client_id:
+            # Allow loading a partially filled file; setup will require the ID before connect.
+            pass
+        region_default = location.country_code if location and location.country_code else "US"
         return cls(
             location=location,
             temperature_unit=unit,
@@ -190,6 +307,13 @@ class Settings:
             symbols=clean_symbols(data.get("symbols")),
             orientation=orientation,
             rotation=rotation,
+            spotify_enabled=spotify_enabled,
+            spotify_client_id=client_id,
+            spotify_hide_until_face=hide_until_face,
+            youtube_enabled=youtube_enabled,
+            youtube_channels=clean_youtube_channels(data.get("youtube_channels")),
+            netflix_enabled=netflix_enabled,
+            netflix_region=clean_region(data.get("netflix_region"), default=region_default or "US"),
         )
 
     def apply_update(self, data: dict[str, Any]) -> "Settings":
@@ -209,7 +333,21 @@ class Settings:
                 new_place = True
             else:
                 raise SettingsError("Location must be a place chosen from the search results.")
-        for key in ("temperature_unit", "clock_format", "feeds", "symbols", "orientation", "rotation"):
+        for key in (
+            "temperature_unit",
+            "clock_format",
+            "feeds",
+            "symbols",
+            "orientation",
+            "rotation",
+            "spotify_enabled",
+            "spotify_client_id",
+            "spotify_hide_until_face",
+            "youtube_enabled",
+            "youtube_channels",
+            "netflix_enabled",
+            "netflix_region",
+        ):
             if key in data and data[key] is not None:
                 merged[key] = data[key]
         if new_place:
@@ -218,6 +356,8 @@ class Settings:
                 merged["temperature_unit"] = default_temperature_unit(cc)
             if "clock_format" not in data or data["clock_format"] in (None, "", "auto"):
                 merged["clock_format"] = default_clock_format(cc)
+            if "netflix_region" not in data or data["netflix_region"] in (None, "", "auto"):
+                merged["netflix_region"] = (cc or "US").upper()
         if merged.get("temperature_unit") not in TEMPERATURE_UNITS:
             raise SettingsError("Units must be fahrenheit or celsius.")
         if merged.get("clock_format") not in CLOCK_FORMATS:

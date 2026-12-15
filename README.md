@@ -1,9 +1,11 @@
 # Magic Mirror
 
-An open-source smart mirror for a Raspberry Pi 5. Phase 1 is the public screen:
-a clock, local weather, scrolling news headlines, and a stock ticker, shown
-full-screen by Chromium on Raspberry Pi OS Lite. Settings are entered on the
-mirror itself, or from a phone on the same Wi-Fi, and stay on the Pi.
+An open-source smart mirror for a Raspberry Pi 5. The public screen shows a
+clock, local weather, scrolling news headlines, and a stock ticker, full-screen
+in Chromium on Raspberry Pi OS Lite. Optional media widgets (Spotify
+now-playing, YouTube channel stats, and a TMDB list of titles on Netflix) can be
+turned on from setup. Settings are entered on the mirror itself, or from a phone
+on the same Wi-Fi, and stay on the Pi.
 
 Later phases add per-user Gmail and face recognition. They are not in this code.
 
@@ -18,7 +20,9 @@ Later phases add per-user Gmail and face recognition. They are not in this code.
 | Display | Any HDMI screen, landscape or portrait. micro-HDMI cable for the Pi 5 |
 | Network | Wi-Fi or Ethernet with internet access |
 
-No camera, no Google account, and no API keys are needed for phase 1.
+No camera and no Google account are needed for the base screen. Optional media
+widgets need developer keys or a Spotify client ID that you create and paste in
+setup; they stay off until you enable them.
 
 ## Install
 
@@ -66,7 +70,8 @@ On the mirror, or from a phone or laptop on the same network at
    Display rotation to 90, 180, or 270 so the picture is upright.
 4. Enter news feed URLs, one per line.
 5. Enter stock symbols separated by spaces or commas.
-6. Save. The mirror shows the dashboard.
+6. Optionally enable media widgets (see below).
+7. Save. The mirror shows the dashboard.
 
 The same page is reached later from the small gear in the bottom-right corner of
 the dashboard, or from the phone URL. Every choice can be changed there without
@@ -74,6 +79,55 @@ reinstalling.
 
 The mirror does not guess your location from its IP address. The Pi's timezone
 and locale are shown on the setup page only as a hint.
+
+## Optional media widgets
+
+Each widget is off by default and can be enabled on its own from setup. Keys and
+tokens are stored in `/var/lib/magic-mirror/secrets.json` with mode `0600`. They
+are never sent to the browser after you save them and are never logged.
+
+### Spotify (now-playing only)
+
+Shows the track, artist, album art, and progress for whatever is already playing
+on your phone, computer, or speaker. There are no play/pause/skip controls.
+
+1. Create a Spotify developer app at [developer.spotify.com](https://developer.spotify.com/).
+2. Add the redirect URI shown on the setup page
+   (`http://127.0.0.1:8080/callback/spotify` by default).
+3. Paste the client ID into setup, enable the widget, save, then press
+   **Connect Spotify**.
+
+Sign-in uses Authorization Code with PKCE. Spotify only allows HTTP redirects on
+loopback (`127.0.0.1`). A phone on Wi-Fi therefore cannot finish Spotify login
+against the Pi's LAN address. Finish Connect Spotify in the mirror's own
+Chromium kiosk, or from a computer that reaches the Pi through an SSH local
+forward to `127.0.0.1:8080`. A phone can still enter the client ID and other
+settings.
+
+New Spotify apps start in Development Mode: the app owner needs Spotify Premium,
+and the owner plus up to five allowlisted users can use that client ID. Users
+who are not on the allowlist can finish the login screen, then API calls return
+403.
+
+An optional “hide until a face is recognized” checkbox is stored for a later
+faces phase; faces are not built yet, so the panel still shows when enabled.
+
+### YouTube (public channels)
+
+Paste a YouTube Data API key (restrict it to the YouTube Data API) and one or
+more channel IDs (`UC…`) or `@handles`. The panel shows the channel name,
+subscriber count, and latest uploads as titles and thumbnails that link out. There
+is no embedded player. Refresh uses `channels.list` and `playlistItems.list`
+only — not `search.list`. Results are cached; a quota error keeps the last list
+and marks it stale. Cached public YouTube data older than 30 days is dropped.
+
+### Titles on Netflix (TMDB list — not Netflix)
+
+Netflix has no public API. This widget does **not** sign in to Netflix, scrape
+Netflix, or read your account. It shows titles [TMDB](https://www.themoviedb.org/)
+reports as available on Netflix in the region you choose, with TMDB and
+JustWatch attribution, plus a link to open Netflix or search for a title.
+Availability can lag. Paste your own TMDB API key in setup.
 
 ## Reset
 
@@ -83,8 +137,9 @@ Open settings and press **Reset the mirror**, or over SSH:
 sudo -u mirror /opt/magic-mirror/.venv/bin/python -m mirror --data-dir /var/lib/magic-mirror reset
 ```
 
-Reset deletes the location, units, feeds, symbols, orientation, rotation, and
-the cached weather, headlines, and quotes. The next load shows first-run setup.
+Reset deletes the location, units, feeds, symbols, orientation, rotation, media
+widget settings, API keys, OAuth tokens, and the cached weather, headlines,
+quotes, and media data. The next load shows first-run setup.
 
 ## Where things are
 
@@ -92,6 +147,7 @@ the cached weather, headlines, and quotes. The next load shows first-run setup.
 | --- | --- |
 | Application | `/opt/magic-mirror` |
 | Settings and cache | `/var/lib/magic-mirror/settings.json`, `/var/lib/magic-mirror/cache/` |
+| Secrets (API keys, Spotify tokens) | `/var/lib/magic-mirror/secrets.json` (mode `0600`) |
 | Dashboard service | `systemctl status magic-mirror`, `journalctl -u magic-mirror` |
 | Kiosk log | `/home/mirror/.local/share/magic-mirror/kiosk.log` |
 | Kiosk launcher | `/opt/magic-mirror/kiosk/kiosk.sh`, started from `/home/mirror/.bash_profile` on tty1 |
@@ -108,11 +164,21 @@ internet.
 - Stock quotes: Yahoo Finance's public chart endpoint. It is unofficial, needs no
   key, and can change or stop working. When a refresh fails the mirror keeps the
   last good quotes and marks them as possibly out of date.
+- Spotify: [Spotify Web API](https://developer.spotify.com/) currently-playing,
+  with Spotify branding and a link back to the track. Personal, non-commercial use.
+- YouTube: [YouTube Data API](https://developers.google.com/youtube/v3) public
+  channel data, with YouTube branding next to that panel.
+- Netflix availability list: [TMDB](https://www.themoviedb.org/) discover with
+  Netflix as watch provider. This product uses the TMDB API but is not endorsed
+  or certified by TMDB. Watch-provider data by JustWatch. This is not a Netflix
+  product or integration.
 
-Weather refreshes every 15 minutes, news every 10, quotes every 2. A failed
-refresh keeps the last good data, marks it stale on screen, and retries after a
-minute. The last good values are also kept on disk, so a reboot without network
-still shows the previous screen, marked stale.
+Weather refreshes every 15 minutes, news every 10, quotes every 2, Spotify about
+every 20 seconds while enabled, YouTube every 30 minutes, and the TMDB Netflix
+list every 6 hours. A failed refresh keeps the last good data, marks it stale on
+screen, and retries after a minute. The last good values (except ephemeral
+Spotify now-playing) are also kept on disk, so a reboot without network still
+shows the previous screen, marked stale.
 
 ## Develop on a laptop
 
