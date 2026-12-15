@@ -77,7 +77,17 @@ log "Building the Python environment with pinned dependencies"
 python3 -m venv "$APP_DIR/.venv"
 "$APP_DIR/.venv/bin/pip" install -q --upgrade pip
 "$APP_DIR/.venv/bin/pip" install -q --require-hashes -r "$APP_DIR/requirements.lock"
-"$APP_DIR/.venv/bin/python" -c "import fastapi, uvicorn, httpx, jinja2, feedparser; print('python packages ok')"
+"$APP_DIR/.venv/bin/python" -c "import fastapi, uvicorn, httpx, jinja2, feedparser, cv2, numpy; print('python packages ok')"
+
+log "Fetching pinned face models (YuNet MIT, SFace Apache-2.0) with SHA-256 checks"
+mkdir -p "$DATA_DIR/models" "$DATA_DIR/faces"
+chown -R "$MIRROR_USER:$MIRROR_USER" "$DATA_DIR"
+chmod 750 "$DATA_DIR"
+# Models are public weights; enrollments under faces/ stay mode 0600 when written.
+"$APP_DIR/.venv/bin/python" -m mirror --data-dir "$DATA_DIR" download-models || \
+  printf 'warning: face model download failed; enable faces later after: sudo -u %s %s/.venv/bin/python -m mirror --data-dir %s download-models\n' \
+    "$MIRROR_USER" "$APP_DIR" "$DATA_DIR"
+chown -R "$MIRROR_USER:$MIRROR_USER" "$DATA_DIR/models" "$DATA_DIR/faces"
 
 log "Installing the dashboard service"
 sed -e "s|@APP_DIR@|$APP_DIR|g" -e "s|@DATA_DIR@|$DATA_DIR|g" -e "s|@USER@|$MIRROR_USER|g" -e "s|@PORT@|$PORT|g" \

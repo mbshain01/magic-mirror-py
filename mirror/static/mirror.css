@@ -45,8 +45,9 @@ body.mirror {
 /* Landscape: clock and weather across the top, news below, quotes along the bottom. */
 body.landscape .grid {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
+    "greeting greeting"
     "clock weather"
     "news  news"
     "stocks stocks";
@@ -55,14 +56,38 @@ body.landscape .grid {
 /* Portrait: one vertical stack. */
 body.portrait .grid {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   grid-template-areas:
+    "greeting"
     "clock"
     "weather"
     "news"
     "stocks";
   padding: 1.4em 1.2em;
 }
+
+.greeting-block { grid-area: greeting; min-width: 0; }
+.greeting-block[hidden], .enroll-block[hidden] { display: none !important; }
+.greeting {
+  font-size: 1.6em;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+.enroll-block {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.82);
+  padding: 2em;
+  text-align: center;
+}
+.enroll-prompt { font-size: 2em; font-weight: 300; max-width: 18em; }
+.enroll-detail { margin-top: 0.8em; font-size: 1.1em; }
 
 .clock-block { grid-area: clock; min-width: 0; }
 .weather-block { grid-area: weather; min-width: 0; }

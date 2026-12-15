@@ -80,6 +80,69 @@
         <p class="hint">Quotes come from Yahoo Finance's public chart endpoint. It is unofficial and can change or stop working; the mirror then keeps the last quotes and marks them stale.</p>
       </fieldset>
 
+      <fieldset>
+        <legend>6. Face recognition</legend>
+        <p class="hint">
+          On-device only (OpenCV YuNet + SFace). Embeddings stay on this Pi with mode 0600.
+          Raw enrollment photos are deleted after encoding. Unknown faces are never stored.
+          Face match is a convenience gate, not authentication.
+        </p>
+        <label class="choice"><input type="checkbox" id="faces_enabled" name="faces_enabled"
+          {% if settings.faces_enabled %}checked{% endif %}> Enable face recognition</label>
+        <div class="row wrap">
+          <label for="camera_device">Camera device</label>
+          <input id="camera_device" name="camera_device" type="text" autocomplete="off"
+                 placeholder="0 or /dev/video0" value="{{ settings.camera_device }}">
+        </div>
+        <p class="hint">Use 0 for the first V4L2/libcamera device (Pi Camera Module or USB). Change the index or path if needed.</p>
+        <div class="row wrap">
+          <label class="choice"><input type="checkbox" id="camera_mirror" name="camera_mirror"
+            {% if settings.camera_mirror %}checked{% endif %}> Mirror the camera image</label>
+        </div>
+        <label for="camera_position">Camera mount</label>
+        <select id="camera_position" name="camera_position">
+          <option value="behind_glass" {% if settings.camera_position == 'behind_glass' %}selected{% endif %}>Behind the glass</option>
+          <option value="beside_glass" {% if settings.camera_position == 'beside_glass' %}selected{% endif %}>Beside the mirror</option>
+        </select>
+        <label for="face_threshold">Recognition threshold (cosine, higher = stricter)</label>
+        <input id="face_threshold" name="face_threshold" type="number" min="0.2" max="0.8" step="0.01"
+               value="{{ settings.face_threshold }}">
+        <label for="presence_timeout_seconds">Presence timeout (seconds)</label>
+        <input id="presence_timeout_seconds" name="presence_timeout_seconds" type="number" min="5" max="600" step="1"
+               value="{{ settings.presence_timeout_seconds }}">
+        <label for="face_process_fps">Processing rate (frames per second, keep low to reduce heat)</label>
+        <input id="face_process_fps" name="face_process_fps" type="number" min="0.2" max="10" step="0.1"
+               value="{{ settings.face_process_fps }}">
+
+        <div class="faces-enroll">
+          <h3>Enroll a household member</h3>
+          <p class="hint">Guided capture happens on the mirror screen. Stand in view and follow the prompts. Guests are not enrolled.</p>
+          <div class="row">
+            <input id="enroll-name" type="text" autocomplete="off" placeholder="Name" maxlength="80">
+            <button type="button" id="enroll-start">Start enrollment</button>
+            <button type="button" id="enroll-cancel" disabled>Cancel</button>
+          </div>
+          <p id="enroll-status" class="status" role="status"></p>
+        </div>
+
+        <div class="faces-users">
+          <h3>Enrolled people</h3>
+          <ul id="face-users" class="face-user-list" aria-label="Enrolled people">
+            {% for u in face_users %}
+            <li data-id="{{ u.id }}">
+              <span class="face-name">{{ u.name }}</span>
+              <span class="muted">({{ u.embedding_count }} embeddings)</span>
+              <button type="button" class="face-rename" data-id="{{ u.id }}">Rename</button>
+              <button type="button" class="face-delete" data-id="{{ u.id }}">Delete</button>
+            </li>
+            {% else %}
+            <li class="empty">No one enrolled yet.</li>
+            {% endfor %}
+          </ul>
+          <button type="button" id="faces-reset-btn">Reset all faces</button>
+        </div>
+      </fieldset>
+
       <p id="save-status" class="status" role="status"></p>
       <div class="row actions">
         <button type="submit" id="save-btn" class="primary">Save and show the mirror</button>
@@ -90,7 +153,7 @@
     {% if settings.configured %}
     <section class="danger">
       <h2>Reset</h2>
-      <p>Clears the location, units, feeds, symbols, orientation, and rotation, and deletes cached weather, headlines, and quotes. The mirror returns to this first-run page.</p>
+      <p>Clears the location, units, feeds, symbols, orientation, rotation, face enrollments, and deletes cached weather, headlines, and quotes. The mirror returns to this first-run page.</p>
       <button type="button" id="reset-btn">Reset the mirror</button>
     </section>
     {% endif %}

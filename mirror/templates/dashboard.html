@@ -9,6 +9,13 @@
 <body class="mirror {{ settings.orientation }}" data-clock="{{ settings.clock_format }}"
       data-timezone="{{ settings.location.timezone if settings.location else '' }}">
   <main class="grid">
+    <section class="greeting-block" id="greeting-block" aria-label="Greeting" hidden>
+      <div id="greeting" class="greeting"></div>
+    </section>
+    <section class="enroll-block" id="enroll-block" aria-label="Enrollment" hidden>
+      <div id="enroll-prompt" class="enroll-prompt"></div>
+      <div id="enroll-detail" class="enroll-detail muted"></div>
+    </section>
     <section class="clock-block" aria-label="Clock">
       <div id="time" class="time">--:--</div>
       <div id="date" class="date">&nbsp;</div>
